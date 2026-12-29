@@ -755,4 +755,63 @@ def exemple_indicateurs_numpy_sm():
         hovermode="x unified"
     )    
     fig.show()    
+        
+
+def mt_mme_sm_ohlc(p):
+    a = 2.0 / (p + 1.0)
+    return np.array([[0.0, a-1.0, 0.0, 0.0, 0.0, 1.0-a], 
+                     [0.0, 1.0-a, 0.0, 0.0, 0.0, a]])          
+          
+def calcul_numpy_sm_ohlc(mt, newind, ohlc):
+    # p = 20
+    if newind is None:
+        return np.array([0.0, ohlc[3]])
+    else:
+        return mt @ np.hstack((newind, ohlc)).reshape(-1,1).flatten()        
     
+def calcul_indicateurs_numpy_sm_ohlc(mt, data):
+    indicateurs = None
+    newind = None
+    for date, row in data.iterrows():
+        ohlc = row[["Open", "High", "Low", "Close"]].to_list()
+        newind = calcul_numpy_sm_ohlc(mt, newind, ohlc)
+        if indicateurs is None:
+            indicateurs = [[] for _ in newind]
+        for i, valeur in enumerate(newind):
+            indicateurs[i].append(valeur)
+    return pd.DataFrame(
+        {f"Indicateur{i+1}": ind for i, ind in enumerate(indicateurs)},
+        index=data.index
+    )       
+                   
+def exemple_indicateurs_numpy_sm_ohlc():
+    # Récupération des cours Airbus sur un an
+    data = yf.Ticker("AIR.PA").history(period="1y")
+    # Calcul de tous les indicateurs
+    mt = mt_mme_sm_ohlc(20)
+    resultats = calcul_indicateurs_numpy_sm_ohlc(mt, data)    
+    # Ajout de toutes les colonnes au DataFrame initial
+    data = pd.concat([data, resultats], axis=1)    
+    # print(data.tail())                   
+    	
+    fig = go.Figure()    
+    # Cours de clôture
+    fig.add_trace(go.Scatter(
+        x=data.index,
+        y=data["Close"],
+        name="Cours Airbus"
+    ))    
+    # Ajout automatique de tous les indicateurs
+    for colonne in resultats.columns:    
+        fig.add_trace(go.Scatter(
+            x=resultats.index,
+            y=resultats[colonne],
+            name=colonne
+        ))    
+    fig.update_layout(
+        title="Airbus - Cours et indicateurs",
+        template="plotly_white",
+        hovermode="x unified"
+    )    
+    fig.show()    
+        

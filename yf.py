@@ -2,6 +2,7 @@
 import yfinance as yf
 import matplotlib.pyplot as plt
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 import pandas as pd
 import numpy as np
 
@@ -818,7 +819,6 @@ def exemple_indicateurs_numpy_sm_ohlc():
     fig.show()    
         
         
-
 def mt_mme_sm_ohlc_log(p):
     a = 2.0 / (p + 1.0)
     return np.array([[0.0, a-1.0, 0.0, 0.0, 0.0, 1.0-a], 
@@ -880,4 +880,147 @@ def exemple_indicateurs_numpy_sm_ohlc_log():
         hovermode="x unified"
     )    
     fig.show()
-                
+
+       
+def mt_mme_sm_ohlc_log_trade(p):
+    a = 2.0 / (p + 1.0)
+    return np.array([[0.0, a-1.0, 0.0, 0.0, 0.0, 1.0-a], 
+                     [0.0, 1.0-a, 0.0, 0.0, 0.0, a]])          
+          
+def calcul_numpy_sm_ohlc_log_trade(mt, newind, ohlc):
+    # p = 20
+    if newind is None:
+        # initial value
+        return np.array([0.0, ohlc[3]])
+    else:
+        # next value
+        return mt @ np.hstack((newind, ohlc)).reshape(-1,1).flatten()        
+    
+def calcul_indicateurs_numpy_sm_ohlc_log_trade(mt, data):
+    indicateurs = None
+    newind = None
+    k = 10000.0
+    n = 0
+    actions_detenues = []
+    for date, row in data.iterrows():
+        ohlc = row[["Open", "High", "Low", "Close"]].to_list()
+        ohlc_log = [np.log(cours) for cours in ohlc]
+        newind = calcul_numpy_sm_ohlc_log_trade(mt, newind, ohlc_log)
+        if newind[0] >= 0.04: 
+            # buy
+            b = int(k / ohlc[3])
+            n = n + b
+            k = k - b * ohlc[3]
+        elif newind[0] <= -0.01:
+            # sell
+            k = k + n * ohlc[3]
+            n = 0            
+        print(f"k={k:.2f} n={n} total:{k+n*ohlc[3]:.2f}")
+        actions_detenues.append(n)
+        if indicateurs is None:
+            indicateurs = [[] for _ in newind]
+        for i, valeur in enumerate(newind):
+            indicateurs[i].append(valeur)
+    result = pd.DataFrame(
+        {f"Indicateur{i+1}": ind for i, ind in enumerate(indicateurs)},
+        index=data.index    
+    )       
+    result["Actions détenues"] = actions_detenues
+    return result
+                   
+def exemple_indicateurs_numpy_sm_ohlc_log_trade_1():
+    # Récupération des cours Airbus sur un an
+    data = yf.Ticker("AIR.PA").history(period="1y")
+    # Calcul de tous les indicateurs
+    mt = mt_mme_sm_ohlc_log_trade(20)
+    resultats = calcul_indicateurs_numpy_sm_ohlc_log_trade(mt, data)    
+    # Ajout de toutes les colonnes au DataFrame initial
+    data = pd.concat([data, resultats], axis=1)    
+    # print(data.tail())                   
+    	
+    fig = go.Figure()    
+    # Cours de clôture
+    fig.add_trace(go.Scatter(
+        x=data.index,
+        y=np.log(data["Close"]),
+        name="Cours Airbus"
+    ))    
+    # Ajout automatique de tous les indicateurs
+    for colonne in resultats.columns:   
+      if colonne != "Indicateur1": 
+        fig.add_trace(go.Scatter(
+            x=resultats.index,
+            y=resultats[colonne],
+            name=colonne
+        ))    
+    fig.update_layout(
+        title="Airbus - Cours et indicateurs",
+        template="plotly_white",
+        hovermode="x unified"
+    )    
+    fig.show()
+    
+
+def exemple_indicateurs_numpy_sm_ohlc_log_trade():
+    # Récupération des cours Airbus sur un an
+    data = yf.Ticker("AIR.PA").history(period="1y")
+    # Calcul de tous les indicateurs
+    mt = mt_mme_sm_ohlc_log_trade(20)
+    resultats = calcul_indicateurs_numpy_sm_ohlc_log_trade(mt, data)    
+    # Ajout de toutes les colonnes au DataFrame initial
+    data = pd.concat([data, resultats], axis=1)    
+    # print(data.tail())                   
+    	
+    fig = make_subplots(
+        rows=2,
+        cols=1,
+        shared_xaxes=True,
+        vertical_spacing=0.08,
+        row_heights=[0.5, 0.5],
+        subplot_titles=(
+            "Cours Airbus et indicateurs",
+            "Nombre d'actions détenues"
+        )
+    )
+    
+    # Graphique supérieur : cours de clôture
+    fig.add_trace(go.Scatter(
+        x=data.index,
+        y=np.log(data["Close"]),
+        name="Log(Close)"
+    ), row=1, col=1)
+    
+    # Graphique supérieur : indicateurs sauf Indicateur1
+    for colonne in resultats.columns:
+        if colonne != "Indicateur1" and colonne != "Actions détenues":
+            fig.add_trace(go.Scatter(
+                x=resultats.index,
+                y=resultats[colonne],
+                name=colonne
+            ), row=1, col=1)
+    
+    # Graphique inférieur : nombre d'actions détenues
+    fig.add_trace(go.Scatter(
+        x=resultats.index,
+        y=resultats["Actions détenues"],
+        name="Actions détenues",
+        mode="lines",
+        line_shape="hv"
+    ), row=2, col=1)
+    
+    # Mise en forme
+    fig.update_layout(
+        title="Airbus - Cours, indicateurs et portefeuille",
+        template="plotly_white",
+        hovermode="x unified",
+        height=800
+    )
+    
+    fig.update_yaxes(title_text="Logarithme du cours", row=1, col=1)
+    fig.update_yaxes(title_text="Nombre d'actions", row=2, col=1)
+    fig.update_xaxes(title_text="Date", row=2, col=1)
+    
+    fig.show()    	
+    
+        
+                                    

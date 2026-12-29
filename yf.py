@@ -902,21 +902,23 @@ def calcul_indicateurs_numpy_sm_ohlc_log_trade(mt, data):
     k = 10000.0
     n = 0
     actions_detenues = []
+    valeur_portefeuille = []
     for date, row in data.iterrows():
         ohlc = row[["Open", "High", "Low", "Close"]].to_list()
         ohlc_log = [np.log(cours) for cours in ohlc]
         newind = calcul_numpy_sm_ohlc_log_trade(mt, newind, ohlc_log)
-        if newind[0] >= 0.04: 
+        if newind[0] >= 0.01: 
             # buy
             b = int(k / ohlc[3])
             n = n + b
             k = k - b * ohlc[3]
-        elif newind[0] <= -0.01:
+        elif newind[0] <= -0.04:
             # sell
             k = k + n * ohlc[3]
             n = 0            
         print(f"k={k:.2f} n={n} total:{k+n*ohlc[3]:.2f}")
         actions_detenues.append(n)
+        valeur_portefeuille.append(k + n * ohlc[3])
         if indicateurs is None:
             indicateurs = [[] for _ in newind]
         for i, valeur in enumerate(newind):
@@ -926,6 +928,7 @@ def calcul_indicateurs_numpy_sm_ohlc_log_trade(mt, data):
         index=data.index    
     )       
     result["Actions détenues"] = actions_detenues
+    result["Valeur portefeuille"] = valeur_portefeuille
     return result
                    
 def exemple_indicateurs_numpy_sm_ohlc_log_trade_1():
@@ -972,14 +975,15 @@ def exemple_indicateurs_numpy_sm_ohlc_log_trade():
     # print(data.tail())                   
     	
     fig = make_subplots(
-        rows=2,
+        rows=3,
         cols=1,
         shared_xaxes=True,
-        vertical_spacing=0.08,
-        row_heights=[0.5, 0.5],
+        vertical_spacing=0.06,
+        row_heights=[0.5, 0.25, 0.25],
         subplot_titles=(
             "Cours Airbus et indicateurs",
-            "Nombre d'actions détenues"
+            "Nombre d'actions détenues",
+            "Valeur totale du portefeuille"
         )
     )
     
@@ -992,7 +996,7 @@ def exemple_indicateurs_numpy_sm_ohlc_log_trade():
     
     # Graphique supérieur : indicateurs sauf Indicateur1
     for colonne in resultats.columns:
-        if colonne != "Indicateur1" and colonne != "Actions détenues":
+        if colonne != "Indicateur1" and colonne != "Actions détenues" and colonne != "Valeur portefeuille":
             fig.add_trace(go.Scatter(
                 x=resultats.index,
                 y=resultats[colonne],
@@ -1008,6 +1012,14 @@ def exemple_indicateurs_numpy_sm_ohlc_log_trade():
         line_shape="hv"
     ), row=2, col=1)
     
+    # Troisième graphique : valeur totale du portefeuille
+    fig.add_trace(go.Scatter(
+        x=resultats.index,
+        y=resultats["Valeur portefeuille"],
+        name="Valeur portefeuille",
+        mode="lines"
+    ), row=3, col=1)
+
     # Mise en forme
     fig.update_layout(
         title="Airbus - Cours, indicateurs et portefeuille",
@@ -1018,7 +1030,9 @@ def exemple_indicateurs_numpy_sm_ohlc_log_trade():
     
     fig.update_yaxes(title_text="Logarithme du cours", row=1, col=1)
     fig.update_yaxes(title_text="Nombre d'actions", row=2, col=1)
-    fig.update_xaxes(title_text="Date", row=2, col=1)
+    fig.update_yaxes(title_text="Capital (€)", row=3, col=1)
+    
+    fig.update_xaxes(title_text="Date", row=3, col=1)
     
     fig.show()    	
     

@@ -3,6 +3,7 @@ import yfinance as yf
 import matplotlib.pyplot as plt
 import plotly.graph_objects as go
 import pandas as pd
+import numpy as np
 
 cac40 = [
     "AC.PA",       # Accor

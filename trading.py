@@ -168,7 +168,14 @@ def trade(mt, data):
                    
 def trade_ticker(ticker, debut, fin):
     # Récupération des cours Airbus sur un an
-    data = yf.Ticker(ticker).history(start=debut, end=fin)
+    # data = yf.Ticker(ticker).history(start=debut, end=fin)
+    data = yf.download(ticker,
+        start=debut,
+        end=fin,
+        interval="1d",
+        auto_adjust=False,
+        progress=False
+    )
     # Calcul de tous les indicateurs
     mt = mt_mme(20)
     resultats, total = trade(mt, data)    

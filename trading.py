@@ -7,6 +7,16 @@ import pandas as pd
 import numpy as np
 import math
 
+selection = [
+    "AC.PA",       # Accor
+    "AI.PA",       # Air Liquide
+    "AIR.PA",      # Airbus
+    "MT.AS",       # ArcelorMittal
+    "CS.PA",       # AXA
+    "BNP.PA",      # BNP Paribas
+    "EN.PA",       # Bouygues
+]
+
 cac40 = [
     "AC.PA",       # Accor
     "AI.PA",       # Air Liquide
@@ -84,8 +94,21 @@ cryptos = [
 ]
 
 display_traces = False
-display_graph = False      
-       
+display_graph = False     
+
+k0 = 10000.0 
+
+bfees = 5.0
+bfees_rate = 0.001
+sfees = 5.0
+sfees_rate = 0.001
+
+if False:
+    bfees = 0.0
+    bfees_rate = 0.0
+    sfees = 0.0
+    sfees_rate = 0.0
+              
 def mt_mme(p):
     a = 2.0 / (p + 1.0)
     return np.array([[0.0, a-1.0, 0.0, 0.0, 0.0, 1.0-a], 
@@ -103,11 +126,7 @@ def calcul_ind(mt, newind, ohlc):
 def trade(mt, data):
     indicateurs = None
     newind = None
-    k = 10000.0
-    bfees = 5.0
-    bfees_rate = 0.001
-    sfees = 5.0
-    sfees_rate = 0.001
+    k = k0
     n = 0
     dates = []
     actions_detenues = []
@@ -124,6 +143,7 @@ def trade(mt, data):
                 n = n + b
                 k = k - bfees - b * ohlc[3] * (1 + bfees_rate)
         elif newind[0] <= -0.04:
+        # elif newind[0] <= -1:
             # sell
             if n > 0:
                 k = k - sfees + n * ohlc[3] * (1 - sfees_rate)
@@ -146,9 +166,9 @@ def trade(mt, data):
     resultats["Valeur portefeuille"] = valeur_portefeuille
     return resultats, total
                    
-def exemple_trade():
+def trade_ticker(ticker, debut, fin):
     # Récupération des cours Airbus sur un an
-    data = yf.Ticker("AIR.PA").history(period="1y")
+    data = yf.Ticker(ticker).history(start=debut, end=fin)
     # Calcul de tous les indicateurs
     mt = mt_mme(20)
     resultats, total = trade(mt, data)    
@@ -221,3 +241,14 @@ def exemple_trade():
         
     return total
         
+def trade_list(lt, debut, fin):
+    n = 1
+    total = 0.0
+    for ticker in lt:
+        final = trade_ticker(ticker, debut, fin)
+        n = n + 1
+        total = total + final
+        print(f"{final:9.2f} {ticker}")
+    moyenne = total / n
+    print(f"moyenne: {moyenne:9.2f}")
+           

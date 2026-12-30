@@ -94,9 +94,10 @@ cryptos = [
 ]
 
 display_traces = False
+display_debug = False
 display_graph = False     
 
-k0 = 10000.0 
+k0 = 1000000.0 
 
 bfees = 5.0
 bfees_rate = 0.001
@@ -133,24 +134,34 @@ def trade(mt, data):
     valeur_portefeuille = []
     for date, row in data.iterrows():
       ohlc = row[["Open", "High", "Low", "Close"]].to_list()
+      if display_debug:
+        print(ohlc, end="")
       if not np.isnan(ohlc[3]):
         ohlc_log = [np.log(cours) for cours in ohlc]
+        #if display_debug:
+        #    print(ohlc_log, end="")
         newind = calcul_ind(mt, newind, ohlc_log)
+        if display_debug:
+            print(newind, end="")
         if newind[0] >= 0.01: 
             # buy            
+            if display_debug:
+                print("*** BUY ***", end="")
             b = int((k - bfees) / (ohlc[3] * (1 + bfees_rate)))
             if (b > 0.0):
                 n = n + b
                 k = k - bfees - b * ohlc[3] * (1 + bfees_rate)
         elif newind[0] <= -0.04:
-        # elif newind[0] <= -1:
+        #elif newind[0] <= -1:
             # sell
+            if display_debug:
+                print("*** SELL ***", end="")
             if n > 0:
                 k = k - sfees + n * ohlc[3] * (1 - sfees_rate)
                 n = 0            
         total = k + n * ohlc[3]
-        if display_traces:
-            print(f"k={k:.2f} n={n} total:{total:.2f}")
+        if display_traces or display_debug:
+            print(f" k={k:.2f} n={n} total:{total:.2f}")
         dates.append(date)
         actions_detenues.append(n)
         valeur_portefeuille.append(k + n * ohlc[3])
@@ -176,6 +187,11 @@ def trade_ticker(ticker, debut, fin):
         auto_adjust=False,
         progress=False
     )
+    # Aplatir les colonnes si elles sont sur deux niveaux
+    if isinstance(data.columns, pd.MultiIndex):
+        data.columns = data.columns.droplevel(1)
+    if display_debug:
+        print(data)
     # Calcul de tous les indicateurs
     mt = mt_mme(20)
     resultats, total = trade(mt, data)    

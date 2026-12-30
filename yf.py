@@ -5,6 +5,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import pandas as pd
 import numpy as np
+import math
 
 cac40 = [
     "AC.PA",       # Accor
@@ -900,23 +901,29 @@ def calcul_indicateurs_numpy_sm_ohlc_log_trade(mt, data):
     indicateurs = None
     newind = None
     k = 10000.0
+    bfees = 5.0
+    sfees = 5.0
     n = 0
+    dates = []
     actions_detenues = []
     valeur_portefeuille = []
     for date, row in data.iterrows():
-        ohlc = row[["Open", "High", "Low", "Close"]].to_list()
+      ohlc = row[["Open", "High", "Low", "Close"]].to_list()
+      if not np.isnan(ohlc[3]):
         ohlc_log = [np.log(cours) for cours in ohlc]
         newind = calcul_numpy_sm_ohlc_log_trade(mt, newind, ohlc_log)
         if newind[0] >= 0.01: 
-            # buy
-            b = int(k / ohlc[3])
-            n = n + b
-            k = k - b * ohlc[3]
+            # buy            
+            b = int((k - bfees) / ohlc[3])
+            if (b > 0.0):
+                n = n + b
+                k = k - bfees - b * ohlc[3]
         elif newind[0] <= -0.04:
             # sell
-            k = k + n * ohlc[3]
+            k = k - sfees + n * ohlc[3]
             n = 0            
         print(f"k={k:.2f} n={n} total:{k+n*ohlc[3]:.2f}")
+        dates.append(date)
         actions_detenues.append(n)
         valeur_portefeuille.append(k + n * ohlc[3])
         if indicateurs is None:
@@ -925,7 +932,7 @@ def calcul_indicateurs_numpy_sm_ohlc_log_trade(mt, data):
             indicateurs[i].append(valeur)
     result = pd.DataFrame(
         {f"Indicateur{i+1}": ind for i, ind in enumerate(indicateurs)},
-        index=data.index    
+        index=dates
     )       
     result["Actions détenues"] = actions_detenues
     result["Valeur portefeuille"] = valeur_portefeuille

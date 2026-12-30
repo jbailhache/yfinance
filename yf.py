@@ -902,7 +902,10 @@ def calcul_indicateurs_numpy_sm_ohlc_log_trade(mt, data):
     newind = None
     k = 10000.0
     bfees = 5.0
+    bfees_rate = 0.001
+    ttf = 0.004
     sfees = 5.0
+    sfees_rate = 0.001
     n = 0
     dates = []
     actions_detenues = []
@@ -914,14 +917,14 @@ def calcul_indicateurs_numpy_sm_ohlc_log_trade(mt, data):
         newind = calcul_numpy_sm_ohlc_log_trade(mt, newind, ohlc_log)
         if newind[0] >= 0.01: 
             # buy            
-            b = int((k - bfees) / ohlc[3])
+            b = int((k - bfees) / (ohlc[3] * (1 + bfees_rate + ttf)))
             if (b > 0.0):
                 n = n + b
-                k = k - bfees - b * ohlc[3]
+                k = k - bfees - b * ohlc[3] * (1 + ttf + bfees_rate)
         elif newind[0] <= -0.04:
             # sell
             if n > 0:
-                k = k - sfees + n * ohlc[3]
+                k = k - sfees + n * ohlc[3] * (1 - sfees_rate)
                 n = 0            
         print(f"k={k:.2f} n={n} total:{k+n*ohlc[3]:.2f}")
         dates.append(date)

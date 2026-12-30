@@ -97,6 +97,22 @@ display_traces = False
 display_debug = False
 display_graph = False     
 
+def enregistrer_ticker(ticker, debut, fin):
+    data = yf.download(ticker,
+        start=debut,
+        end=fin,
+        interval="1d",
+        auto_adjust=False,
+        progress=False
+    )
+    data.to_pickle("cours/"+ticker+".pkl")
+    
+def enregistrer_liste(lt, debut, fin):
+    for ticker in lt:
+        print(ticker)
+        enregistrer_ticker(ticker, debut, fin)
+        
+        
 k0 = 1000000.0 
 
 bfees = 5.0
@@ -180,13 +196,15 @@ def trade(mt, data):
 def trade_ticker(ticker, debut, fin):
     # Récupération des cours Airbus sur un an
     # data = yf.Ticker(ticker).history(start=debut, end=fin)
-    data = yf.download(ticker,
-        start=debut,
-        end=fin,
-        interval="1d",
-        auto_adjust=False,
-        progress=False
-    )
+    #data = yf.download(ticker,
+    #    start=debut,
+    #    end=fin,
+    #    interval="1d",
+    #    auto_adjust=False,
+    #    progress=False
+    #)
+    all_data = pd.read_pickle("cours/"+ticker+".pkl")
+    data = all_data.loc[debut:fin]
     # Aplatir les colonnes si elles sont sur deux niveaux
     if isinstance(data.columns, pd.MultiIndex):
         data.columns = data.columns.droplevel(1)

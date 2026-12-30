@@ -121,6 +121,7 @@ bfees = 5.0
 bfees_rate = 0.001
 sfees = 5.0
 sfees_rate = 0.001
+init_rows = 5
 
 if False:
     bfees = 0.0
@@ -150,18 +151,20 @@ def trade(mt, data):
     dates = []
     actions_detenues = []
     valeur_portefeuille = []
+    rownum = 0
     for date, row in data.iterrows():
       ohlc = row[["Open", "High", "Low", "Close"]].to_list()
       if display_debug:
         print(ohlc, end="")
       if not np.isnan(ohlc[3]):
+        rownum = rownum + 1
         ohlc_log = [np.log(cours) for cours in ohlc]
         #if display_debug:
         #    print(ohlc_log, end="")
         newind = calcul_ind(mt, newind, ohlc_log)
         if display_debug:
             print(newind, end="")
-        if newind[0] >= 0.01: 
+        if rownum > init_rows and newind[0] >= 0.01: 
             # buy            
             if display_debug:
                 print("*** BUY ***", end="")
@@ -169,7 +172,7 @@ def trade(mt, data):
             if (b > 0.0):
                 n = n + b
                 k = k - bfees - b * ohlc[3] * (1 + bfees_rate)
-        elif newind[0] <= -0.04:
+        elif rownum > init_rows and newind[0] <= -0.04:
         #elif newind[0] <= -1:
             # sell
             if display_debug:

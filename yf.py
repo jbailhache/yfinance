@@ -920,8 +920,9 @@ def calcul_indicateurs_numpy_sm_ohlc_log_trade(mt, data):
                 k = k - bfees - b * ohlc[3]
         elif newind[0] <= -0.04:
             # sell
-            k = k - sfees + n * ohlc[3]
-            n = 0            
+            if n > 0:
+                k = k - sfees + n * ohlc[3]
+                n = 0            
         print(f"k={k:.2f} n={n} total:{k+n*ohlc[3]:.2f}")
         dates.append(date)
         actions_detenues.append(n)

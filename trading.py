@@ -73,7 +73,7 @@ cryptos = [
     "TRX-USD",       # TRON
     "AVAX-USD",      # Avalanche
     "LINK-USD",      # Chainlink
-    "TON11419-USD",  # Toncoin
+    #"TON11419-USD",  # Toncoin
     "SHIB-USD",      # Shiba Inu
     "DOT-USD",       # Polkadot
     "BCH-USD",       # Bitcoin Cash
@@ -112,6 +112,8 @@ def enregistrer_liste(lt, debut, fin):
         print(ticker)
         enregistrer_ticker(ticker, debut, fin)
         
+def enregistrer_cac40_2023_2026():
+    enregistrer_liste(cac40, "2022-12-28", "2026-12-28")        
         
 k0 = 1000000.0 
 

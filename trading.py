@@ -122,6 +122,8 @@ bfees_rate = 0.001
 sfees = 5.0
 sfees_rate = 0.001
 init_rows = 5
+buy_threshold = 0.01
+sell_threshold = -0.04
 
 if False:
     bfees = 0.0
@@ -165,7 +167,7 @@ def trade(mt, data):
         newind = calcul_ind(mt, newind, ohlc_log)
         if display_debug:
             print(newind, end="")
-        if rownum > init_rows and newind[0] >= 0.01: 
+        if rownum > init_rows and newind[0] >= buy_threshold: 
             # buy            
             if display_debug:
                 print("*** BUY ***", end="")
@@ -173,7 +175,7 @@ def trade(mt, data):
             if (b > 0.0):
                 n = n + b
                 k = k - bfees - b * ohlc[3] * (1 + bfees_rate)
-        elif rownum > init_rows and newind[0] <= -0.04:
+        elif rownum > init_rows and newind[0] <= sell_threshold:
         #elif newind[0] <= -1:
             # sell
             if display_debug:
